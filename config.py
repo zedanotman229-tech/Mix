@@ -18,21 +18,21 @@ FOLDERS = [
         "id": "tech",
         "name": "التقنية والبرمجة",
         "emoji": "💻",
-        "invite_link": "https://t.me/addlist/XXXXXX",
+        "invite_link": "https://t.me/addlist/u2-zGsrQ1chlMzZk",
         "active": True
     },
     {
         "id": "design",
         "name": "التصميم والإبداع",
         "emoji": "🎨",
-        "invite_link": "https://t.me/addlist/YYYYYY",
+        "invite_link": "https://t.me/addlist/u2-zGsrQ1chlMzZk",
         "active": True
     },
     {
         "id": "entertainment",
         "name": "الترفيه والمحتوى",
         "emoji": "🎬",
-        "invite_link": "https://t.me/addlist/ZZZZZZ",
+        "invite_link": "https://t.me/addlist/u2-zGsrQ1chlMzZk",
         "active": True
     },
 ]
