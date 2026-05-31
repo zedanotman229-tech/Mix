@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mix Bot — لوحة التحكم</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0a0e1a; --bg2:#0f1525; --bg3:#141c30;
+  --card:#111827; --card2:#1a2235; --border:#1e2d47;
+  --accent:#2AABEE; --accent2:#1a8fd1;
+  --green:#00d97e; --red:#ff4757; --yellow:#ffa502; --purple:#a855f7;
+  --text:#e8edf5; --text2:#8899aa; --text3:#4a5a6a;
+  --glow:0 0 20px rgba(42,171,238,0.3);
+  --api-key: "mix_secret_key_2025";
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(42,171,238,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(42,171,238,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+
+/* ─ Sidebar ─ */
+.sidebar{position:fixed;right:0;top:0;height:100vh;width:260px;background:var(--bg2);border-left:1px solid var(--border);display:flex;flex-direction:column;z-index:100}
+.logo{padding:22px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+.logo-icon{width:42px;height:42px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:var(--glow);flex-shrink:0}
+.logo-text{font-size:16px;font-weight:900;letter-spacing:1px}.logo-sub{font-size:11px;color:var(--text2)}
+
+.bot-status{margin:14px;padding:11px 14px;background:rgba(0,217,126,0.08);border:1px solid rgba(0,217,126,0.2);border-radius:10px;display:flex;align-items:center;gap:10px;cursor:pointer;transition:all .2s}
+.bot-status:hover{background:rgba(0,217,126,0.13)}
+.bot-status.offline{background:rgba(255,71,87,0.08);border-color:rgba(255,71,87,0.2)}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:pulse 2s infinite;flex-shrink:0}
+.status-dot.off{background:var(--red);box-shadow:0 0 8px var(--red);animation:none}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.status-label{font-size:12px;font-weight:700;color:var(--green)}.status-label.off{color:var(--red)}
+.status-sub{font-size:10px;color:var(--text2);font-family:'JetBrains Mono'}
+
+.nav{padding:8px;flex:1;overflow-y:auto}
+.nav-sec{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1.5px;padding:12px 12px 6px}
+.nav-item{display:flex;align-items:center;gap:11px;padding:10px 14px;border-radius:10px;cursor:pointer;transition:all .2s;margin-bottom:2px;font-size:14px;font-weight:600;color:var(--text2)}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:rgba(42,171,238,0.12);color:var(--accent);border:1px solid rgba(42,171,238,0.2)}
+.nav-item .ic{font-size:17px;width:22px;text-align:center}
+.nav-badge{margin-right:auto;background:var(--accent);color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px}
+
+.sidebar-footer{padding:14px;border-top:1px solid var(--border)}
+.token-box{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-family:'JetBrains Mono';font-size:10px;color:var(--text2);word-break:break-all;line-height:1.6}
+
+/* ─ Main ─ */
+.main{margin-right:260px;min-height:100vh;position:relative;z-index:1}
+.topbar{height:62px;background:rgba(10,14,26,0.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 26px;position:sticky;top:0;z-index:50}
+.page-title{font-size:17px;font-weight:700}.page-title span{color:var(--accent)}
+.topbar-right{display:flex;align-items:center;gap:10px}
+
+.btn{padding:8px 17px;border-radius:8px;font-family:'Cairo';font-size:13px;font-weight:700;cursor:pointer;border:none;transition:all .2s;display:flex;align-items:center;gap:6px}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 4px 15px rgba(42,171,238,0.3)}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(42,171,238,0.4)}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text2)}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+.btn-danger{background:rgba(255,71,87,0.1);border:1px solid rgba(255,71,87,0.3);color:var(--red)}
+.btn-sm{padding:5px 12px;font-size:12px}
+
+.content{padding:26px}
+.section{display:none;animation:fadeIn .3s ease}
+.section.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ─ Stats ─ */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;position:relative;overflow:hidden;transition:transform .2s,border-color .2s;cursor:default}
+.stat-card:hover{transform:translateY(-2px);border-color:var(--accent)}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:0;transition:opacity .2s}
+.stat-card:hover::before{opacity:1}
+.stat-icon{width:42px;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:19px;margin-bottom:12px}
+.si-blue{background:rgba(42,171,238,0.12)}.si-green{background:rgba(0,217,126,0.12)}.si-purple{background:rgba(168,85,247,0.12)}.si-yellow{background:rgba(255,165,2,0.12)}
+.stat-val{font-size:26px;font-weight:900;line-height:1;margin-bottom:3px}
+.stat-lbl{font-size:12px;color:var(--text2);font-weight:600}
+.stat-chg{font-size:11px;color:var(--green);margin-top:5px;font-weight:600}
+
+/* ─ Cards ─ */
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.card-header{padding:16px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-title{font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px}
+.card-dot{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.card-body{padding:18px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+.grid3{display:grid;grid-template-columns:2fr 1fr;gap:18px;margin-bottom:18px}
+
+/* ─ Chart ─ */
+.chart-wrap{height:150px;display:flex;align-items:flex-end;gap:6px;padding:4px 0}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end}
+.bar{width:100%;border-radius:5px 5px 0 0;background:linear-gradient(180deg,var(--accent),rgba(42,171,238,0.3));transition:height .8s cubic-bezier(.4,0,.2,1);cursor:pointer;min-height:4px}
+.bar:hover{filter:brightness(1.2)}
+.bar-lbl{font-size:9px;color:var(--text3);text-align:center}
+
+/* ─ Activity ─ */
+.act-item{display:flex;align-items:flex-start;gap:11px;padding:11px 0;border-bottom:1px solid var(--border)}
+.act-item:last-child{border-bottom:none}
+.act-av{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.av-join{background:rgba(0,217,126,0.12)}.av-leave{background:rgba(255,71,87,0.12)}.av-create{background:rgba(42,171,238,0.12)}
+.act-text{font-size:12px;line-height:1.5}.act-text strong{color:var(--accent)}
+.act-time{font-size:10px;color:var(--text3);margin-top:1px}
+
+/* ─ Folder items ─ */
+.folder-item{display:flex;align-items:center;gap:13px;padding:13px;background:var(--bg3);border:1px solid var(--border);border-radius:11px;margin-bottom:9px;transition:all .2s}
+.folder-item:hover{border-color:var(--accent);background:rgba(42,171,238,0.05)}
+.folder-emoji{font-size:26px;width:42px;text-align:center}
+.folder-info{flex:1}
+.folder-name{font-size:14px;font-weight:700;margin-bottom:3px}
+.folder-meta{font-size:11px;color:var(--text2);display:flex;gap:10px}
+.folder-acts{display:flex;gap:5px}
+
+.icon-btn{width:30px;height:30px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;transition:all .2s}
+.icon-btn:hover{border-color:var(--accent);color:var(--accent)}
+.icon-btn.danger:hover{border-color:var(--red);color:var(--red)}
+
+/* ─ Preview Bot Buttons ─ */
+.preview-phone{width:300px;background:#1c2331;border-radius:20px;padding:16px;border:1px solid #2a3447;margin:0 auto}
+.preview-header{display:flex;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid #2a3447;margin-bottom:14px}
+.bot-av{width:36px;height:36px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px}
+.bot-name{font-size:13px;font-weight:700}.bot-online{font-size:10px;color:var(--green)}
+.msg-bubble{background:#212d3f;border-radius:12px 12px 12px 3px;padding:11px 13px;font-size:12px;line-height:1.7;margin-bottom:10px;color:#d4dce8}
+.tg-btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;background:#2b3547;border:none;border-radius:8px;color:#c8d4e0;font-family:'Cairo';font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;width:100%;margin-bottom:6px;text-decoration:none}
+.tg-btn:hover{background:#344260;color:#e8edf5}
+.tg-btn .btn-emoji{font-size:17px}
+
+/* ─ Forms ─ */
+.form-group{margin-bottom:14px}
+.form-label{font-size:11px;font-weight:700;color:var(--text2);margin-bottom:7px;display:block;text-transform:uppercase;letter-spacing:.5px}
+.form-input{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:9px;padding:9px 13px;font-family:'Cairo';font-size:13px;color:var(--text);outline:none;transition:border-color .2s}
+.form-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(42,171,238,0.1)}
+.form-input::placeholder{color:var(--text3)}
+.mono{font-family:'JetBrains Mono';font-size:11px}
+
+/* ─ Toggle ─ */
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--border)}
+.toggle-row:last-child{border-bottom:none}
+.toggle-name{font-size:13px;font-weight:600}.toggle-desc{font-size:11px;color:var(--text2);margin-top:2px}
+.toggle{position:relative;width:42px;height:23px;cursor:pointer}
+.toggle input{opacity:0;width:0;height:0}
+.tslider{position:absolute;inset:0;background:var(--bg3);border:1px solid var(--border);border-radius:23px;transition:all .2s}
+.tslider::before{content:'';position:absolute;width:15px;height:15px;left:3px;top:3px;background:var(--text3);border-radius:50%;transition:all .2s}
+.toggle input:checked+.tslider{background:rgba(42,171,238,0.2);border-color:var(--accent)}
+.toggle input:checked+.tslider::before{transform:translateX(19px);background:var(--accent)}
+
+/* ─ Table ─ */
+table{width:100%;border-collapse:collapse}
+th{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1px;padding:9px 13px;text-align:right;border-bottom:1px solid var(--border)}
+td{padding:11px 13px;font-size:12px;border-bottom:1px solid var(--border)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(42,171,238,0.03)}
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:5px;font-size:10px;font-weight:700}
+.badge-ok{background:rgba(0,217,126,0.12);color:var(--green)}
+.badge-off{background:rgba(255,71,87,0.12);color:var(--red)}
+
+/* ─ Link box ─ */
+.link-box{background:var(--bg3);border:1px solid var(--border);border-radius:9px;padding:10px 13px;display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.link-txt{flex:1;font-family:'JetBrains Mono';font-size:11px;color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ─ Modal ─ */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);z-index:1000;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.overlay.show{opacity:1;pointer-events:all}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:18px;width:460px;max-width:92vw;transform:scale(.95) translateY(20px);transition:transform .3s cubic-bezier(.4,0,.2,1);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.overlay.show .modal{transform:scale(1) translateY(0)}
+.modal-hd{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-title{font-size:15px;font-weight:700}
+.modal-close{background:none;border:none;color:var(--text2);font-size:18px;cursor:pointer}
+.modal-bd{padding:22px}
+.modal-ft{padding:14px 22px;border-top:1px solid var(--border);display:flex;gap:9px;justify-content:flex-end}
+
+/* ─ Emoji picker for buttons ─ */
+.emoji-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}
+.emoji-opt{padding:8px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;font-size:20px;cursor:pointer;text-align:center;transition:all .2s}
+.emoji-opt:hover,.emoji-opt.sel{background:rgba(42,171,238,0.15);border-color:var(--accent)}
+
+/* ─ Notification ─ */
+.notif{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--card2);border:1px solid var(--border);border-radius:11px;padding:11px 18px;font-size:13px;font-weight:600;z-index:2000;transition:transform .3s cubic-bezier(.4,0,.2,1);display:flex;align-items:center;gap:9px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.notif.show{transform:translateX(-50%) translateY(0)}
+.notif.ok{border-color:rgba(0,217,126,.4);color:var(--green)}
+.notif.err{border-color:rgba(255,71,87,.4);color:var(--red)}
+
+/* ─ Loading ─ */
+.loading{display:inline-block;width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+</style>
+</head>
+<body>
+
+<!-- ════════════════ SIDEBAR ════════════════ -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">📁</div>
+    <div>
+      <div class="logo-text">MIX BOT</div>
+      <div class="logo-sub">لوحة التحكم</div>
+    </div>
+  </div>
+
+  <div class="bot-status" id="statusBtn" onclick="toggleBot()">
+    <div class="status-dot" id="statusDot"></div>
+    <div style="flex:1">
+      <div class="status-label" id="statusLabel">جاري الاتصال...</div>
+      <div class="status-sub" id="statusSub">@MixFolderBot</div>
+    </div>
+    <span style="font-size:13px;color:var(--text2)">⏻</span>
+  </div>
+
+  <nav class="nav">
+    <div class="nav-sec">الرئيسية</div>
+    <div class="nav-item active" onclick="nav('dashboard',this)"><span class="ic">📊</span>لوحة التحكم</div>
+    <div class="nav-item" onclick="nav('folders',this)"><span class="ic">📁</span>المجلدات<span class="nav-badge" id="folderBadge">0</span></div>
+    <div class="nav-item" onclick="nav('buttons',this)"><span class="ic">🎛️</span>أزرار البوت</div>
+    <div class="nav-item" onclick="nav('links',this)"><span class="ic">🔗</span>روابط الدعوة</div>
+    <div class="nav-sec">الإدارة</div>
+    <div class="nav-item" onclick="nav('messages',this)"><span class="ic">💬</span>رسالة الترحيب</div>
+    <div class="nav-item" onclick="nav('settings',this)"><span class="ic">⚙️</span>الإعدادات</div>
+    <div class="nav-item" onclick="nav('logs',this)"><span class="ic">📋</span>السجلات</div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div style="font-size:10px;color:var(--text3);margin-bottom:5px">API KEY</div>
+    <div class="token-box" id="apiKeyDisplay">mix_secret_key_2025</div>
+  </div>
+</aside>
+
+<!-- ════════════════ MAIN ════════════════ -->
+<main class="main">
+  <div class="topbar">
+    <div class="page-title" id="pageTitle">لوحة <span>التحكم</span></div>
+    <div class="topbar-right">
+      <div id="connStatus" style="font-size:11px;color:var(--text3);display:flex;align-items:center;gap:6px">
+        <span class="loading"></span> يتصل بالسيرفر...
+      </div>
+      <button class="btn btn-primary" onclick="openModal('addFolder')">+ مجلد جديد</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ── Dashboard ── -->
+    <div class="section active" id="sec-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon si-blue">📁</div>
+          <div class="stat-val" style="color:var(--accent)" id="st-folders">—</div>
+          <div class="stat-lbl">مجلدات نشطة</div>
+          <div class="stat-chg" id="st-folders-chg">جاري التحميل</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon si-green">👤</div>
+          <div class="stat-val" style="color:var(--green)" id="st-users">—</div>
+          <div class="stat-lbl">إجمالي المستخدمين</div>
+          <div class="stat-chg" id="st-users-chg">جاري التحميل</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon si-purple">🔗</div>
+          <div class="stat-val" style="color:var(--purple)" id="st-joins">—</div>
+          <div class="stat-lbl">انضمامات اليوم</div>
+          <div class="stat-chg">↑ مباشر</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon si-yellow">📅</div>
+          <div class="stat-val" style="color:var(--yellow)" id="st-month">—</div>
+          <div class="stat-lbl">انضمامات الشهر</div>
+          <div class="stat-chg">إجمالي</div>
+        </div>
+      </div>
+
+      <div class="grid3">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="card-dot"></span>الانضمامات — آخر 7 أيام</div>
+            <span style="font-size:11px;color:var(--text2)">مباشر من البوت</span>
+          </div>
+          <div class="card-body">
+            <div class="chart-wrap" id="chart"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><div class="card-title"><span class="card-dot"></span>آخر النشاطات</div></div>
+          <div class="card-body" style="padding:10px 16px">
+            <div id="activityFeed"><div style="text-align:center;padding:20px;color:var(--text3)"><span class="loading"></span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Folders ── -->
+    <div class="section" id="sec-folders">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+        <div style="font-size:13px;color:var(--text2)">إدارة مجلدات الدعوة</div>
+        <button class="btn btn-primary" onclick="openModal('addFolder')">+ إنشاء مجلد</button>
+      </div>
+      <div id="foldersList"><div style="text-align:center;padding:40px;color:var(--text3)"><span class="loading"></span> جاري التحميل...</div></div>
+    </div>
+
+    <!-- ── Bot Buttons Preview ── -->
+    <div class="section" id="sec-buttons">
+      <div class="grid2">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="card-dot"></span>معاينة أزرار البوت</div>
+            <span style="font-size:11px;color:var(--text2)">كما يراها المستخدم</span>
+          </div>
+          <div class="card-body">
+            <div class="preview-phone">
+              <div class="preview-header">
+                <div class="bot-av">🤖</div>
+                <div><div class="bot-name">Mix Bot</div><div class="bot-online">● متصل</div></div>
+              </div>
+              <div class="msg-bubble" id="previewMsg">👋 <b>أهلاً بك في بوت Mix!</b><br><br>اختر أحد المجلدات للانضمام:</div>
+              <div id="previewBtns"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><div class="card-title"><span class="card-dot"></span>إعدادات الأزرار</div></div>
+          <div class="card-body">
+            <div class="form-group">
+              <label class="form-label">اختر إيموجي للزر الجديد</label>
+              <div class="emoji-grid" id="emojiGrid">
+                <!-- الإيموجيات المميزة من تيليغرام -->
+              </div>
+            </div>
+            <div class="form-group" style="margin-top:14px">
+              <label class="form-label">ترتيب الأزرار</label>
+              <select class="form-input">
+                <option>زر واحد في كل صف</option>
+                <option>زران في كل صف</option>
+              </select>
+            </div>
+            <div class="toggle-row">
+              <div><div class="toggle-name">إظهار زر الإحصائيات</div><div class="toggle-desc">📊 إحصائيات</div></div>
+              <label class="toggle"><input type="checkbox" checked onchange="renderPreviewBtns()"><span class="tslider"></span></label>
+            </div>
+            <div class="toggle-row">
+              <div><div class="toggle-name">إظهار زر المساعدة</div><div class="toggle-desc">❓ مساعدة</div></div>
+              <label class="toggle"><input type="checkbox" checked onchange="renderPreviewBtns()"><span class="tslider"></span></label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Links ── -->
+    <div class="section" id="sec-links">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-dot"></span>روابط مجلدات تيليغرام</div>
+          <button class="btn btn-ghost btn-sm" onclick="loadFolders()">🔄 تحديث</button>
+        </div>
+        <div class="card-body" id="linksList"><div style="text-align:center;padding:30px;color:var(--text3)"><span class="loading"></span></div></div>
+      </div>
+    </div>
+
+    <!-- ── Messages ── -->
+    <div class="section" id="sec-messages">
+      <div class="grid2">
+        <div class="card">
+          <div class="card-header"><div class="card-title"><span class="card-dot"></span>رسالة الترحيب</div></div>
+          <div class="card-body">
+            <div class="form-group">
+              <label class="form-label">نص الرسالة (يدعم HTML)</label>
+              <textarea class="form-input" id="welcomeMsg" rows="7" style="resize:vertical"></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="saveWelcome()" style="width:100%">💾 حفظ وتطبيق فوراً</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title"><span class="card-dot"></span>إعدادات الإشعارات</div></div>
+          <div class="card-body">
+            <div class="toggle-row">
+              <div><div class="toggle-name">إشعار عند مستخدم جديد</div><div class="toggle-desc">يُرسل للأدمن</div></div>
+              <label class="toggle"><input type="checkbox" id="tog-notify" checked><span class="tslider"></span></label>
+            </div>
+            <div class="toggle-row">
+              <div><div class="toggle-name">أزرار تفاعلية</div><div class="toggle-desc">InlineKeyboard</div></div>
+              <label class="toggle"><input type="checkbox" id="tog-buttons" checked><span class="tslider"></span></label>
+            </div>
+            <div class="toggle-row">
+              <div><div class="toggle-name">وضع الصيانة</div><div class="toggle-desc">يوقف البوت مؤقتاً</div></div>
+              <label class="toggle"><input type="checkbox" id="tog-maint"><span class="tslider"></span></label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Settings ── -->
+    <div class="section" id="sec-settings">
+      <div class="grid2">
+        <div class="card">
+          <div class="card-header"><div class="card-title"><span class="card-dot"></span>إعدادات السيرفر</div></div>
+          <div class="card-body">
+            <div class="form-group">
+              <label class="form-label">رابط السيرفر</label>
+              <input type="text" class="form-input mono" id="serverUrl" value="http://localhost:8000" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">مفتاح API</label>
+              <input type="password" class="form-input mono" id="apiKeyInput" value="mix_secret_key_2025" />
+            </div>
+            <button class="btn btn-primary" onclick="reconnect()" style="width:100%">🔌 إعادة الاتصال</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title"><span class="card-dot"></span>معلومات الاتصال</div></div>
+          <div class="card-body">
+            <div id="connInfo" style="font-size:13px;color:var(--text2);line-height:2">
+              جاري الاتصال...
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Logs ── -->
+    <div class="section" id="sec-logs">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-dot"></span>سجل الأحداث</div>
+          <button class="btn btn-ghost btn-sm" onclick="loadLogs()">🔄 تحديث</button>
+        </div>
+        <div class="card-body" style="padding:0">
+          <div id="logsTable"><div style="text-align:center;padding:30px;color:var(--text3)"><span class="loading"></span></div></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- ════════ MODALS ════════ -->
+<div class="overlay" id="ov-addFolder">
+  <div class="modal">
+    <div class="modal-hd">
+      <div class="modal-title">📁 إنشاء مجلد جديد</div>
+      <button class="modal-close" onclick="closeModal('addFolder')">✕</button>
+    </div>
+    <div class="modal-bd">
+      <div class="form-group">
+        <label class="form-label">معرف المجلد (بالإنجليزية)</label>
+        <input class="form-input mono" id="fId" placeholder="tech_2025" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">اسم المجلد</label>
+        <input class="form-input" id="fName" placeholder="مجلد التقنية" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">إيموجي الزر</label>
+        <div class="emoji-grid" id="modalEmojiGrid"></div>
+        <input class="form-input" id="fEmoji" placeholder="💻" style="width:70px;margin-top:8px;font-size:18px;text-align:center" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">رابط المجلد (من تيليغرام)</label>
+        <input class="form-input mono" id="fLink" placeholder="https://t.me/addlist/XXXXXXXX" />
+      </div>
+      <div style="font-size:12px;color:rgba(42,171,238,0.8);background:rgba(42,171,238,0.07);border:1px solid rgba(42,171,238,0.15);border-radius:8px;padding:10px;margin-top:6px">
+        💡 للحصول على رابط المجلد: افتح تيليغرام ← إعدادات ← المجلدات ← شارك المجلد
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-ghost" onclick="closeModal('addFolder')">إلغاء</button>
+      <button class="btn btn-primary" onclick="createFolder()">✨ إنشاء</button>
+    </div>
+  </div>
+</div>
+
+<div class="notif" id="notif">✓</div>
+
+<script>
+// ══════════════════════════════════════════
+// CONFIG
+// ══════════════════════════════════════════
+let SERVER = localStorage.getItem('mix_server') || 'http://localhost:8000';
+let API_KEY = localStorage.getItem('mix_apikey') || 'mix_secret_key_2025';
+
+// الإيموجيات المميزة من تيليغرام لأزرار البوت
+const EMOJIS = [
+  '💻','🎨','🎬','📚','🎮','🏋️',
+  '🎵','📰','💡','🌍','🍕','⚽',
+  '📸','🚀','💼','🎯','🔥','⭐',
+  '🤖','💎','🌙','🎪','🛒','🎓'
+];
+
+let selectedEmoji = '📁';
+let foldersData = [];
+
+// ══════════════════════════════════════════
+// API
+// ══════════════════════════════════════════
+async function api(method, path, body = null) {
+  try {
+    const opts = {
+      method,
+      headers: { 'Content-Type': 'application/json', 'X-API-Key': API_KEY }
+    };
+    if (body) opts.body = JSON.stringify(body);
+    const r = await fetch(SERVER + path, opts);
+    if (!r.ok) throw new Error(r.status);
+    return await r.json();
+  } catch (e) {
+    return null;
+  }
+}
+
+// ══════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════
+const TITLES = {
+  dashboard: 'لوحة <span>التحكم</span>',
+  folders:   'إدارة <span>المجلدات</span>',
+  buttons:   'أزرار <span>البوت</span>',
+  links:     'روابط <span>الدعوة</span>',
+  messages:  'رسالة <span>الترحيب</span>',
+  settings:  'إعدادات <span>السيرفر</span>',
+  logs:      'سجل <span>الأحداث</span>'
+};
+
+function nav(id, el) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('sec-' + id).classList.add('active');
+  if (el) el.classList.add('active');
+  document.getElementById('pageTitle').innerHTML = TITLES[id] || id;
+  // تحميل البيانات عند الانتقال
+  if (id === 'folders') loadFolders();
+  if (id === 'buttons') renderPreviewBtns();
+  if (id === 'links')   renderLinks();
+  if (id === 'logs')    loadLogs();
+  if (id === 'messages') loadSettings();
+}
+
+// ══════════════════════════════════════════
+// STATS
+// ══════════════════════════════════════════
+async function loadStats() {
+  const data = await api('GET', '/api/stats');
+  if (!data) {
+    setConnStatus(false);
+    return;
+  }
+  setConnStatus(true);
+  document.getElementById('st-folders').textContent = data.active_folders ?? 0;
+  document.getElementById('st-users').textContent   = (data.total_users ?? 0).toLocaleString();
+  document.getElementById('st-joins').textContent   = data.joins_today ?? 0;
+  document.getElementById('st-month').textContent   = data.joins_month ?? 0;
+  document.getElementById('st-folders-chg').textContent = `${data.total_folders ?? 0} مجلد إجمالاً`;
+  document.getElementById('st-users-chg').textContent   = `↑ ${data.joins_today ?? 0} اليوم`;
+  renderChart(data.weekly || [0,0,0,0,0,0,0]);
+}
+
+function setConnStatus(ok) {
+  const el = document.getElementById('connStatus');
+  el.innerHTML = ok
+    ? '<span style="color:var(--green)">● متصل بالسيرفر</span>'
+    : '<span style="color:var(--red)">● السيرفر غير متاح — تأكد من تشغيل main.py</span>';
+  const dot = document.getElementById('statusDot');
+  const lbl = document.getElementById('statusLabel');
+  const btn = document.getElementById('statusBtn');
+  if (ok) {
+    dot.className = 'status-dot';
+    lbl.className = 'status-label';
+    lbl.textContent = 'البوت يعمل';
+    btn.className = 'bot-status';
+  } else {
+    dot.className = 'status-dot off';
+    lbl.className = 'status-label off';
+    lbl.textContent = 'غير متصل';
+    btn.className = 'bot-status offline';
+  }
+  // تحديث معلومات الاتصال
+  document.getElementById('connInfo').innerHTML = `
+    <div>🌐 السيرفر: <span style="color:var(--accent)">${SERVER}</span></div>
+    <div>🔑 API Key: <span style="color:var(--accent)">${API_KEY.substring(0,8)}...</span></div>
+    <div>📡 الحالة: <span style="${ok?'color:var(--green)':'color:var(--red)'}">${ok?'متصل ✓':'غير متصل ✗'}</span></div>
+  `;
+}
+
+// ══════════════════════════════════════════
+// CHART
+// ══════════════════════════════════════════
+function renderChart(weekly) {
+  const days = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+  const max = Math.max(...weekly, 1);
+  document.getElementById('chart').innerHTML = weekly.map((v, i) => `
+    <div class="bar-col">
+      <div class="bar" style="height:0%" data-h="${Math.round(v/max*100)}" title="${v} انضمام"></div>
+      <div class="bar-lbl">${days[i].substring(0,3)}</div>
+    </div>`).join('');
+  setTimeout(() => {
+    document.querySelectorAll('.bar').forEach(b => b.style.height = b.dataset.h + '%');
+  }, 80);
+}
+
+// ══════════════════════════════════════════
+// ACTIVITY
+// ══════════════════════════════════════════
+async function loadActivity() {
+  const logs = await api('GET', '/api/logs?limit=5');
+  const feed = document.getElementById('activityFeed');
+  if (!logs || !logs.length) {
+    feed.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text3);font-size:12px">لا توجد نشاطات بعد</div>';
+    return;
+  }
+  const icons = { 'start':'➕', 'انضمام':'➕', 'مغادرة':'➖', 'إنشاء مجلد':'✨', 'حذف مجلد':'🗑️' };
+  const cls   = { 'start':'av-join', 'انضمام':'av-join', 'مغادرة':'av-leave', 'إنشاء مجلد':'av-create', 'حذف مجلد':'av-leave' };
+  feed.innerHTML = logs.slice(0,5).map(l => `
+    <div class="act-item">
+      <div class="act-av ${cls[l.event]||'av-create'}">${icons[l.event]||'📌'}</div>
+      <div>
+        <div class="act-text"><strong>@${l.username||'مجهول'}</strong> — ${l.event}${l.folder?' في '+l.folder:''}</div>
+        <div class="act-time">${l.time}</div>
+      </div>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════
+// FOLDERS
+// ══════════════════════════════════════════
+async function loadFolders() {
+  foldersData = await api('GET', '/api/folders') || [];
+  document.getElementById('folderBadge').textContent = foldersData.length;
+  renderFoldersList();
+  renderPreviewBtns();
+  renderLinks();
+}
+
+function renderFoldersList() {
+  const el = document.getElementById('foldersList');
+  if (!foldersData.length) {
+    el.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text3)">لا توجد مجلدات بعد — أنشئ مجلداً جديداً</div>';
+    return;
+  }
+  el.innerHTML = foldersData.map(f => `
+    <div class="folder-item">
+      <div class="folder-emoji">${f.emoji}</div>
+      <div class="folder-info">
+        <div class="folder-name">${f.name}</div>
+        <div class="folder-meta">
+          <span>🆔 ${f.id}</span>
+          <span style="color:${f.active?'var(--green)':'var(--red)'}">● ${f.active?'نشط':'معطل'}</span>
+        </div>
+      </div>
+      <div class="folder-acts">
+        <button class="icon-btn" onclick="copyText('${f.invite_link}')" title="نسخ الرابط">🔗</button>
+        <button class="icon-btn" onclick="toggleFolder('${f.id}',${!f.active})" title="تفعيل/تعطيل">${f.active?'⏸️':'▶️'}</button>
+        <button class="icon-btn danger" onclick="deleteFolder('${f.id}')" title="حذف">🗑️</button>
+      </div>
+    </div>`).join('');
+}
+
+async function createFolder() {
+  const id   = document.getElementById('fId').value.trim();
+  const name = document.getElementById('fName').value.trim();
+  const emoji= document.getElementById('fEmoji').value.trim() || selectedEmoji;
+  const link = document.getElementById('fLink').value.trim();
+  if (!id || !name || !link) { showNotif('❌ أكمل جميع الحقول', 'err'); return; }
+  const res = await api('POST', '/api/folders', { id, name, emoji, invite_link: link, active: true });
+  if (res && res.success) {
+    closeModal('addFolder');
+    await loadFolders();
+    showNotif('✅ تم إنشاء المجلد', 'ok');
+    document.getElementById('fId').value=''; document.getElementById('fName').value='';
+    document.getElementById('fLink').value=''; document.getElementById('fEmoji').value='';
+  } else {
+    showNotif('❌ خطأ — تحقق من الاتصال بالسيرفر', 'err');
+  }
+}
+
+async function deleteFolder(id) {
+  if (!confirm('حذف المجلد؟')) return;
+  const res = await api('DELETE', `/api/folders/${id}`);
+  if (res && res.success) { await loadFolders(); showNotif('🗑️ تم الحذف', 'ok'); }
+  else showNotif('❌ فشل الحذف', 'err');
+}
+
+async function toggleFolder(id, active) {
+  await api('PUT', `/api/folders/${id}`, { active });
+  await loadFolders();
+  showNotif(active ? '▶️ تم التفعيل' : '⏸️ تم التعطيل', 'ok');
+}
+
+// ══════════════════════════════════════════
+// BOT BUTTONS PREVIEW (أزرار رمادية + إيموجي)
+// ══════════════════════════════════════════
+function renderPreviewBtns() {
+  const btns = document.getElementById('previewBtns');
+  if (!foldersData.length) {
+    btns.innerHTML = '<div style="text-align:center;font-size:12px;color:#4a5a6a;padding:10px">لا توجد مجلدات بعد</div>';
+    return;
+  }
+  // الأزرار الرمادية مع الإيموجي — هذا هو الشكل الحقيقي داخل تيليغرام
+  let html = foldersData.filter(f => f.active).map(f => `
+    <a class="tg-btn" href="${f.invite_link}" target="_blank">
+      <span class="btn-emoji">${f.emoji}</span>
+      ${f.name}
+    </a>`).join('');
+
+  const showStats = document.querySelector('#sec-buttons input[type=checkbox]:first-of-type');
+  const showHelp  = document.querySelectorAll('#sec-buttons input[type=checkbox]')[1];
+  if (!showStats || showStats.checked) html += `<a class="tg-btn" href="#"><span class="btn-emoji">📊</span>إحصائيات</a>`;
+  if (!showHelp  || showHelp.checked)  html += `<a class="tg-btn" href="#"><span class="btn-emoji">❓</span>مساعدة</a>`;
+  btns.innerHTML = html;
+}
+
+// ══════════════════════════════════════════
+// LINKS
+// ══════════════════════════════════════════
+function renderLinks() {
+  const el = document.getElementById('linksList');
+  if (!foldersData.length) {
+    el.innerHTML = '<div style="text-align:center;padding:30px;color:var(--text3)">لا توجد مجلدات</div>';
+    return;
+  }
+  el.innerHTML = foldersData.map(f => `
+    <div style="margin-bottom:10px">
+      <div style="font-size:12px;color:var(--text2);margin-bottom:6px;font-weight:700">${f.emoji} ${f.name}</div>
+      <div class="link-box">
+        <div class="link-txt">${f.invite_link}</div>
+        <button class="icon-btn" onclick="copyText('${f.invite_link}')">📋</button>
+      </div>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════
+// SETTINGS & MESSAGES
+// ══════════════════════════════════════════
+async function loadSettings() {
+  const s = await api('GET', '/api/settings');
+  if (!s) return;
+  if (s.welcome_message) document.getElementById('welcomeMsg').value = s.welcome_message;
+  if (document.getElementById('tog-notify')) document.getElementById('tog-notify').checked = s.notify_admin !== false;
+  if (document.getElementById('tog-maint'))  document.getElementById('tog-maint').checked  = s.bot_active === false;
+}
+
+async function saveWelcome() {
+  const msg = document.getElementById('welcomeMsg').value;
+  const res = await api('PUT', '/api/settings', { welcome_message: msg });
+  if (res && res.success) showNotif('💾 تم الحفظ وتطبيقه فوراً', 'ok');
+  else showNotif('❌ فشل الحفظ — تحقق من الاتصال', 'err');
+}
+
+// ══════════════════════════════════════════
+// BOT TOGGLE
+// ══════════════════════════════════════════
+async function toggleBot() {
+  const res = await api('POST', '/api/toggle');
+  if (!res) { showNotif('❌ السيرفر غير متاح', 'err'); return; }
+  const dot = document.getElementById('statusDot');
+  const lbl = document.getElementById('statusLabel');
+  const btn = document.getElementById('statusBtn');
+  if (res.online) {
+    dot.className='status-dot'; lbl.className='status-label'; lbl.textContent='البوت يعمل';
+    btn.className='bot-status'; showNotif('▶️ تم تشغيل البوت','ok');
+  } else {
+    dot.className='status-dot off'; lbl.className='status-label off'; lbl.textContent='البوت متوقف';
+    btn.className='bot-status offline'; showNotif('⏸️ تم إيقاف البوت','ok');
+  }
+}
+
+// ══════════════════════════════════════════
+// LOGS
+// ══════════════════════════════════════════
+async function loadLogs() {
+  const logs = await api('GET', '/api/logs?limit=50');
+  const el = document.getElementById('logsTable');
+  if (!logs || !logs.length) {
+    el.innerHTML = '<div style="text-align:center;padding:30px;color:var(--text3)">لا توجد سجلات</div>';
+    return;
+  }
+  el.innerHTML = `<table>
+    <thead><tr><th>الوقت</th><th>الحدث</th><th>المستخدم</th><th>المجلد</th><th>الحالة</th></tr></thead>
+    <tbody>${logs.map(l=>`
+      <tr>
+        <td style="font-family:monospace;font-size:10px;color:var(--text2)">${l.time}</td>
+        <td>${l.event}</td>
+        <td style="color:var(--accent)">@${l.username||'—'}</td>
+        <td style="color:var(--text2)">${l.folder||'—'}</td>
+        <td><span class="badge ${l.status==='نجح'?'badge-ok':'badge-off'}">${l.status}</span></td>
+      </tr>`).join('')}
+    </tbody></table>`;
+}
+
+// ══════════════════════════════════════════
+// EMOJI GRID
+// ══════════════════════════════════════════
+function buildEmojiGrids() {
+  ['emojiGrid','modalEmojiGrid'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = EMOJIS.map(e => `
+      <div class="emoji-opt${e===selectedEmoji?' sel':''}" onclick="pickEmoji('${e}','${id}')">${e}</div>
+    `).join('');
+  });
+}
+
+function pickEmoji(e, gridId) {
+  selectedEmoji = e;
+  document.querySelectorAll('.emoji-opt').forEach(el => el.classList.remove('sel'));
+  document.querySelectorAll(`#${gridId} .emoji-opt`).forEach(el => {
+    if (el.textContent === e) el.classList.add('sel');
+  });
+  const inp = document.getElementById('fEmoji');
+  if (inp) inp.value = e;
+}
+
+// ══════════════════════════════════════════
+// RECONNECT
+// ══════════════════════════════════════════
+function reconnect() {
+  SERVER  = document.getElementById('serverUrl').value.trim();
+  API_KEY = document.getElementById('apiKeyInput').value.trim();
+  localStorage.setItem('mix_server', SERVER);
+  localStorage.setItem('mix_apikey', API_KEY);
+  document.getElementById('apiKeyDisplay').textContent = API_KEY;
+  showNotif('🔌 جاري الاتصال...', 'ok');
+  initData();
+}
+
+// ══════════════════════════════════════════
+// MODAL
+// ══════════════════════════════════════════
+function openModal(id) {
+  document.getElementById('ov-'+id).classList.add('show');
+  buildEmojiGrids();
+}
+function closeModal(id) { document.getElementById('ov-'+id).classList.remove('show'); }
+document.querySelectorAll('.overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target===o) o.classList.remove('show'); });
+});
+
+// ══════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════
+let notifT;
+function showNotif(msg, type='ok') {
+  const el = document.getElementById('notif');
+  el.textContent = msg; el.className = `notif show ${type}`;
+  clearTimeout(notifT); notifT = setTimeout(()=>el.classList.remove('show'), 2800);
+}
+
+function copyText(txt) {
+  navigator.clipboard.writeText(txt).catch(()=>{});
+  showNotif('📋 تم النسخ','ok');
+}
+
+// ══════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════
+async function initData() {
+  await Promise.all([loadStats(), loadFolders(), loadActivity()]);
+  await loadSettings();
+  buildEmojiGrids();
+}
+
+initData();
+// تحديث تلقائي كل 30 ثانية
+setInterval(()=>{ loadStats(); loadActivity(); }, 30000);
+</script>
+</body>
+</html>
